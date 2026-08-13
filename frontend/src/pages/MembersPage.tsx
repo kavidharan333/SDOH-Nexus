@@ -1,15 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { MemberFilters } from '../components/members/MemberFilters';
 import { MemberTable } from '../components/members/MemberTable';
+import { AddNewMemberModal, type NewMemberFormData } from '../components/members/AddNewMemberModal';
 import { useMembers } from '../hooks/useMembers';
 import { SkeletonTableRow } from '../components/common/Skeleton';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { Button } from '../components/common/Button';
-import { Download } from 'lucide-react';
+import { Download, UserPlus } from 'lucide-react';
 import { exportToCSV, membersToCSVData } from '../utils/csv';
+import { mockCommunities } from '../data/communities';
 
 export const MembersPage: React.FC = () => {
   const {
@@ -23,6 +25,9 @@ export const MembersPage: React.FC = () => {
     changePageSize,
     refetch,
   } = useMembers();
+
+  const [isAddMemberModalOpen, setIsAddMemberModalOpen] = useState(false);
+  const [isAddingMember, setIsAddingMember] = useState(false);
 
   const handleResetFilters = () => {
     updateFilters({
@@ -39,16 +44,60 @@ export const MembersPage: React.FC = () => {
     exportToCSV(csvData, 'SDOH_Nexus_Members_Directory');
   };
 
+  const handleAddMember = async (formData: NewMemberFormData) => {
+    setIsAddingMember(true);
+    try {
+      // In a real app, this would call an API to save the member
+      // For now, we'll simulate the API call
+      console.log('New member data:', formData);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Refresh the members list
+      refetch();
+      setIsAddMemberModalOpen(false);
+    } catch (error) {
+      console.error('Error adding member:', error);
+      throw error;
+    } finally {
+      setIsAddingMember(false);
+    }
+  };
+
   return (
     <PageContainer>
       <PageHeader
         title="Members Directory"
         subtitle="Member-level health profiles enriched with community SDOH risk factors."
         actions={
-          <Button variant="outline" size="sm" icon={<Download className="h-4 w-4" />} onClick={handleExportCSV}>
-            Export Members CSV
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              onClick={() => setIsAddMemberModalOpen(true)}
+              size="sm" 
+              icon={<UserPlus className="h-4 w-4" />}
+            >
+              Add New Member
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              icon={<Download className="h-4 w-4" />} 
+              onClick={handleExportCSV}
+            >
+              Export Members CSV
+            </Button>
+          </div>
         }
+      />
+
+      {/* Add New Member Modal */}
+      <AddNewMemberModal
+        isOpen={isAddMemberModalOpen}
+        onClose={() => setIsAddMemberModalOpen(false)}
+        onSubmit={handleAddMember}
+        communities={mockCommunities}
+        isLoading={isAddingMember}
       />
 
       {/* Filter Controls */}
