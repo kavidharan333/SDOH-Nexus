@@ -1,21 +1,12 @@
 import pandas as pd
 import numpy as np
-
-# ============================================================
-# PATHS
-# ============================================================
-
 INPUT = (
-    r"D:\SDOH\Data Engg\Dataset\Final\PATIENT_RISK_PREDICTED.csv"
+    r"D:\SDOH-Nexus-main\backend\ml\models\PATIENT_RISK_PREDICTED.csv"
 )
 
 OUTPUT = (
-    r"D:\SDOH\Data Engg\Dataset\Final\STATE_RISK_SUMMARY.csv"
+    r"D:\SDOH-Nexus-main\backend\ml\models\STATE_RISK_SUMMARY.csv"
 )
-
-# ============================================================
-# LOAD DATA
-# ============================================================
 
 df = pd.read_csv(INPUT)
 
@@ -25,10 +16,6 @@ print("=" * 70)
 
 print(f"Input rows: {len(df)}")
 
-# ============================================================
-# VALIDATION
-# ============================================================
-
 required_cols = ['State', 'Risk_Category']
 
 missing_cols = [c for c in required_cols if c not in df.columns]
@@ -36,36 +23,23 @@ missing_cols = [c for c in required_cols if c not in df.columns]
 if missing_cols:
     raise ValueError(f"Missing required columns: {missing_cols}")
 
-# ============================================================
-# AGGREGATE COUNTS
-# ============================================================
-
 summary = (
     df.groupby(['State', 'Risk_Category'])
       .size()
       .unstack(fill_value=0)
 )
 
-# Ensure all risk columns exist
 for col in ['Low', 'Medium', 'High']:
     if col not in summary.columns:
         summary[col] = 0
 
 summary = summary[['Low', 'Medium', 'High']]
 
-# ============================================================
-# TOTAL PATIENTS
-# ============================================================
-
 summary['Total_Patients'] = (
     summary['Low'] +
     summary['Medium'] +
     summary['High']
 )
-
-# ============================================================
-# PERCENTAGES
-# ============================================================
 
 summary['Low_Pct'] = (
     summary['Low'] / summary['Total_Patients'] * 100
@@ -79,14 +53,6 @@ summary['High_Pct'] = (
     summary['High'] / summary['Total_Patients'] * 100
 ).round(2)
 
-# ============================================================
-# WEIGHTED STATE RISK SCORE
-# ============================================================
-
-# Low    = 1
-# Medium = 2
-# High   = 3
-
 summary['State_Risk_Score'] = (
     (
         summary['Low'] * 1 +
@@ -95,34 +61,23 @@ summary['State_Risk_Score'] = (
     ) / summary['Total_Patients']
 ).round(2)
 
-# ============================================================
-# FINAL STATE CATEGORY
-# ============================================================
 
 def classify_state(row):
 
     score = row['State_Risk_Score']
     high_pct = row['High_Pct']
-
-    # Direct high-risk burden override
     if high_pct >= 10:
         return 'High'
 
-    # Weighted score classification
     if score < 1.35:
         return 'Low'
     elif score < 1.55:
         return 'Medium'
     else:
         return 'High'
-
 summary['State_Risk_Category'] = (
     summary.apply(classify_state, axis=1)
 )
-
-# ============================================================
-# SORT RESULTS
-# ============================================================
 
 summary = summary.sort_values(
     ['High_Pct', 'State_Risk_Score'],
@@ -131,15 +86,8 @@ summary = summary.sort_values(
 
 summary = summary.reset_index()
 
-# ============================================================
-# SAVE OUTPUT
-# ============================================================
 
 summary.to_csv(OUTPUT, index=False)
-
-# ============================================================
-# DISPLAY RESULTS
-# ============================================================
 
 print(f"\nStates processed: {len(summary)}")
 

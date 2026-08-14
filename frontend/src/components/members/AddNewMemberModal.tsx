@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { AlertCircle } from 'lucide-react';
-
+import type { Community } from '../../types/community';
 export interface NewMemberFormData {
   age: number;
   gender: 'Male' | 'Female' | 'Other';
@@ -23,7 +23,7 @@ interface AddNewMemberModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: NewMemberFormData) => Promise<void>;
-  communities?: Array<{ id: string; name: string }>;
+  communities?: Community[];
   isLoading?: boolean;
 }
 
@@ -63,8 +63,22 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
     urgentCareVisits: 0,
     standardFips: '01005',
     primaryCondition: 'Diabetes',
-    communityId: communities[0]?.id || '',
+    communityId: communities[0]?.communityId || '',
   });
+  useEffect(() => {
+  if (
+    communities.length > 0 &&
+    !formData.communityId
+  ) {
+    const firstCommunity = communities[0];
+
+    setFormData(prev => ({
+      ...prev,
+      communityId: String(firstCommunity.communityId),
+      standardFips: String(firstCommunity.fips),
+    }));
+  }
+}, [communities, formData.communityId]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string>('');
@@ -120,9 +134,9 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
         diastolicBp: 80,
         inpatientVisits: 0,
         urgentCareVisits: 0,
-        standardFips: '01005',
+        standardFips: communities[0]?.fips || '',
         primaryCondition: 'Diabetes',
-        communityId: communities[0]?.id || '',
+        communityId: communities[0]?.communityId || '',
       });
       onClose();
     } catch (error) {
@@ -143,11 +157,10 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
     }
   };
 
-  const communityOptions = communities.map(c => ({
-    label: c.name,
-    value: c.id,
-  }));
-
+const communityOptions = communities.map(c => ({
+  label: c.name,
+  value: c.communityId,
+}));
   const conditionOptions = CONDITIONS.map(c => ({
     label: c,
     value: c,
@@ -203,7 +216,9 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
             <Select
               options={GENDERS}
               value={formData.gender}
-              onChange={(value) => handleInputChange('gender', value)}
+              onChange={(event) =>
+                handleInputChange('gender', event.target.value)
+              }
             />
           </div>
 
@@ -215,7 +230,9 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
             <Select
               options={RACE_OPTIONS}
               value={formData.race}
-              onChange={(value) => handleInputChange('race', value)}
+              onChange={(event) =>
+              handleInputChange('race', event.target.value)
+            }
             />
           </div>
 
@@ -300,17 +317,22 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
 
           {/* FIPS Code */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              FIPS Code *
-            </label>
-            <Input
-              type="text"
-              value={formData.standardFips}
-              onChange={(e) => handleInputChange('standardFips', e.target.value)}
-              error={errors.standardFips}
-              placeholder="e.g., 01005"
-            />
-          </div>
+  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+    FIPS Code
+  </label>
+
+  <Input
+    type="text"
+    value={formData.standardFips}
+    readOnly
+    disabled
+    placeholder="Select a community"
+  />
+
+  <p className="text-xs text-slate-400 mt-1">
+    Automatically assigned from the selected community.
+  </p>
+</div>
 
           {/* Primary Condition */}
           <div>
@@ -320,7 +342,9 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
             <Select
               options={conditionOptions}
               value={formData.primaryCondition}
-              onChange={(value) => handleInputChange('primaryCondition', value)}
+              onChange={(event) =>
+                handleInputChange('primaryCondition', event.target.value)
+              }
             />
           </div>
 
@@ -330,11 +354,38 @@ export const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
               Community *
             </label>
             <Select
-              options={communityOptions}
-              value={formData.communityId}
-              onChange={(value) => handleInputChange('communityId', value)}
-              error={errors.communityId}
-            />
+  options={communityOptions}
+  value={formData.communityId}
+  onChange={(event) => {
+    const selectedCommunity = communities.find(
+      community =>
+        String(community.communityId) === event.target.value
+    );
+
+    setFormData(prev => ({
+      ...prev,
+      communityId: event.target.value,
+      standardFips: selectedCommunity
+        ? String(selectedCommunity.fips)
+        : '',
+    }));
+
+    if (errors.communityId) {
+      setErrors(prev => ({
+        ...prev,
+        communityId: '',
+      }));
+    }
+
+    if (errors.standardFips) {
+      setErrors(prev => ({
+        ...prev,
+        standardFips: '',
+      }));
+    }
+  }}
+  error={errors.communityId}
+/>
           </div>
         </div>
       </form>

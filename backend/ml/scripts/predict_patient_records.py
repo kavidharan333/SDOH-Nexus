@@ -1,20 +1,11 @@
 import pandas as pd
 import joblib
 
-# ============================================================
-# PATHS
-# ============================================================
+INPUT = r"D:\SDOH-Nexus-main\backend\ml\models\FINAL_INTEGRATED_SDOH_DATASET_CLEAN.csv"
 
-INPUT = r"D:\SDOH\Data Engg\Dataset\Final\FINAL_INTEGRATED_SDOH_DATASET_CLEAN.csv"
+MODEL_FILE = r"D:\SDOH-Nexus-main\backend\ml\scripts\sdoh_catboost_pipeline.pkl"
 
-MODEL_FILE = r"D:\SDOH\Modeling\scripts\sdoh_catboost_pipeline.pkl"
-
-OUTPUT = r"D:\SDOH\Data Engg\Dataset\Final\PATIENT_RISK_PREDICTED.csv"
-
-# ============================================================
-# LOAD DATA
-# ============================================================
-
+OUTPUT = r"D:\SDOH-Nexus-main\backend\ml\models\PATIENT_RISK_PREDICTED.csv"
 df = pd.read_csv(INPUT)
 
 bundle = joblib.load(MODEL_FILE)
@@ -23,24 +14,11 @@ model = bundle['model']
 features = bundle['features']
 cat_cols = bundle['categorical']
 
-# ============================================================
-# PREPARE FEATURES
-# ============================================================
-
 X = df[features].copy()
 
 for col in cat_cols:
     X[col] = X[col].astype(str)
-
-# ============================================================
-# PREDICT PROBABILITIES
-# ============================================================
-
 df['Risk_Probability'] = model.predict_proba(X)[:, 1]
-
-# ============================================================
-# STRATIFY RISK
-# ============================================================
 
 def risk_category(prob):
 
@@ -55,16 +33,7 @@ def risk_category(prob):
 
 df['Risk_Category'] = df['Risk_Probability'].apply(risk_category)
 
-# ============================================================
-# SAVE
-# ============================================================
-
 df.to_csv(OUTPUT, index=False)
-
-# ============================================================
-# SUMMARY
-# ============================================================
-
 print("=" * 70)
 print("PATIENT RISK PREDICTION COMPLETE")
 print("=" * 70)

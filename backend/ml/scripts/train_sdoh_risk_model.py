@@ -15,20 +15,9 @@ from sklearn.metrics import (
 )
 
 from catboost import CatBoostClassifier
-
-# ============================================================
-# PATHS
-# ============================================================
-
-INPUT = r"D:\SDOH\Data Engg\Dataset\Final\FINAL_INTEGRATED_SDOH_DATASET_CLEAN.csv"
-MODEL_OUT = r"D:\SDOH\Modeling\scripts\sdoh_catboost_pipeline.pkl"
-
-# Create output directory automatically
+INPUT = r"D:\SDOH-Nexus-main\backend\ml\models\FINAL_INTEGRATED_SDOH_DATASET_CLEAN.csv"
+MODEL_OUT = r"D:\SDOH-Nexus-main\backend\ml\scripts\sdoh_catboost_pipeline.pkl"
 Path(MODEL_OUT).parent.mkdir(parents=True, exist_ok=True)
-
-# ============================================================
-# LOAD DATA
-# ============================================================
 
 df = pd.read_csv(INPUT)
 
@@ -38,12 +27,6 @@ print("=" * 70)
 
 print(f"Rows    : {len(df)}")
 print(f"Columns : {len(df.columns)}")
-
-# ============================================================
-# TARGET DEFINITION
-# ============================================================
-# Predict metabolic / diabetes-related risk
-# ============================================================
 
 df['High_Risk'] = (
     (df['HbA1c'] >= 6.5) |
@@ -55,15 +38,6 @@ print(df['High_Risk'].value_counts())
 
 print("\nTarget percentages:")
 print((df['High_Risk'].value_counts(normalize=True) * 100).round(2))
-
-# ============================================================
-# REMOVE LEAKAGE COLUMNS
-# ============================================================
-# We remove:
-# - target variables (HbA1c, Glucose)
-# - direct diagnosis / downstream complication proxies
-#   that would make prediction unrealistically easy.
-# ============================================================
 
 leakage_cols = [
     'Patient_ID',
@@ -89,10 +63,6 @@ y = df['High_Risk']
 print("\nRemoved leakage columns:")
 print(leakage_cols)
 
-# ============================================================
-# IDENTIFY CATEGORICAL COLUMNS
-# ============================================================
-
 cat_cols = X.select_dtypes(include='object').columns.tolist()
 
 print("\nCategorical columns:")
@@ -102,18 +72,9 @@ print(cat_cols)
 for col in cat_cols:
     X[col] = X[col].astype(str)
 
-# ============================================================
-# HANDLE CLASS IMBALANCE
-# ============================================================
-
 scale_pos_weight = len(y[y == 0]) / len(y[y == 1])
 
 print(f"\nScale positive weight: {scale_pos_weight:.2f}")
-
-# ============================================================
-# TRAIN / TEST SPLIT
-# ============================================================
-
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
@@ -124,10 +85,6 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 print(f"\nTrain size : {len(X_train)}")
 print(f"Test size  : {len(X_test)}")
-
-# ============================================================
-# MANUAL CROSS-VALIDATION
-# ============================================================
 
 print("\n" + "=" * 70)
 print("5-FOLD CROSS-VALIDATION")
@@ -180,10 +137,6 @@ cv_scores = np.array(cv_scores)
 print(f"\nMean CV AUC : {cv_scores.mean():.4f}")
 print(f"Std CV AUC  : {cv_scores.std():.4f}")
 
-# ============================================================
-# TRAIN FINAL MODEL
-# ============================================================
-
 print("\n" + "=" * 70)
 print("TRAINING FINAL MODEL")
 print("=" * 70)
@@ -205,10 +158,6 @@ model.fit(
     y_train,
     cat_features=cat_cols
 )
-
-# ============================================================
-# EVALUATE
-# ============================================================
 
 preds = model.predict(X_test)
 probs = model.predict_proba(X_test)[:, 1]
@@ -253,10 +202,6 @@ print(f"Precision            : {precision:.3f}")
 print(f"Negative Predictive Value : {npv:.3f}")
 print(f"Accuracy             : {accuracy:.3f}")
 
-# ============================================================
-# FEATURE IMPORTANCE
-# ============================================================
-
 importance = pd.DataFrame({
     'Feature': X.columns,
     'Importance': model.get_feature_importance()
@@ -268,16 +213,11 @@ print("=" * 70)
 
 print(importance.head(15).to_string(index=False))
 
-# Save feature importance
 importance_file = (
     r"D:\SDOH\Modeling\models\feature_importance.csv"
 )
 
 importance.to_csv(importance_file, index=False)
-
-# ============================================================
-# SAVE MODEL
-# ============================================================
 
 joblib.dump({
     'model': model,
